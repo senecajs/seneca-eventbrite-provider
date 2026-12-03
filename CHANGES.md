@@ -35,5 +35,13 @@ history.
   `@seneca/provider` `^5.0.0` (was `^0.2.0`), `seneca-msg-test` `^5.0.0`,
   `@seneca/doc` `^9.0.0`, `typescript` `^5.9.3` and `@types/node` `^24`.
 * README: Seneca 4 install line and an example with the provider key.
+* Tests run on `node:test` and `node:assert`, instead of jest 27, which
+  cannot load Seneca 4: its resolver ignores the `exports` field of
+  `@tabnas/parser`, which `@tabnas/jsonic` needs. `npm test` compiles the
+  tests and `src` with `tsc` (`test/tsconfig.json`) into `dist-test/`,
+  then runs `node --test`. The tests mock the `eventbrite` module with
+  `mock.method` of `node:test`. `jest`, `@types/jest`, `esbuild`,
+  `esbuild-jest`, `jest.config.js` and the `test-watch` script are
+  removed. The tests no longer report coverage.
 * `repository.url` uses `git+https`, `publishConfig` sets public access, and
   the package includes `CHANGES.md`.

@@ -109,5 +109,8 @@ yarn.lock
 
 test/local-config.js
 
+# Tests compiled by npm test (tsc -p test).
+dist-test/
+
 *.swp
 

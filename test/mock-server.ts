@@ -1,4 +1,5 @@
 import * as Http from 'http'
+import { mock } from 'node:test'
 
 import { mocks } from './mocks'
 
@@ -111,20 +112,20 @@ const MOCK_TOKEN = 'test-token'
 const mockApi = make_mock_server(mocks, MOCK_TOKEN)
 const mockClients: any[] = []
 
-jest.mock('eventbrite', () => {
-  const actual = jest.requireActual('eventbrite')
-  return {
-    __esModule: true,
-    ...actual,
-    default: (config: any = {}) => {
-      if (null == mockApi.url) {
-        throw new Error('eventbrite SDK: the mock API is not running')
-      }
-      const client = actual.default({ ...config, baseUrl: mockApi.url })
-      mockClients.push(client)
-      return client
-    },
+// The plugin makes its client with the default export of the eventbrite
+// module, which it reads from the module object at each call, so replacing
+// that export is enough. The module object is the one that require returns
+// to the plugin too.
+const EventbriteModule = require('eventbrite')
+const actualEventbrite = EventbriteModule.default
+
+mock.method(EventbriteModule, 'default', (config: any = {}) => {
+  if (null == mockApi.url) {
+    throw new Error('eventbrite SDK: the mock API is not running')
   }
+  const client = actualEventbrite({ ...config, baseUrl: mockApi.url })
+  mockClients.push(client)
+  return client
 })
 
 export { make_mock_server, mockApi, mockClients, MOCK_TOKEN }

@@ -449,6 +449,9 @@ The [Senecajs org](https://github.com/senecajs/) encourages open participation. 
 npm run test
 ```
 
+The tests run on `node:test`. `npm test` first compiles them, with `src`,
+into `dist-test/` with `tsc`.
+
 ## Background
 
 Part of the [Senecajs org](https://github.com/senecajs/).
