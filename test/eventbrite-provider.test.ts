@@ -3,6 +3,9 @@
 
 // https://www.eventbrite.com/manage/events/230866526997/details
 
+import assert from 'node:assert/strict'
+import { describe, test, before, after, mock } from 'node:test'
+
 import crypto from 'crypto'
 
 import { perform_tasks } from '../src/utils'
@@ -20,14 +23,12 @@ const EventbriteProviderMessages = require('./eventbrite-provider.messages').def
 // The plugin module sets module.exports to the plugin function.
 const EventbriteProvider = require('../src/eventbrite-provider')
 
-jest.setTimeout(10000)
-
-beforeAll(() => mockApi.listen())
-afterAll(() => mockApi.close())
+before(() => mockApi.listen())
+after(() => mockApi.close())
 
 // Separate entities details by their command type
-const loads = {}
-const saves = {}
+const loads: any = {}
+const saves: any = {}
 
 Object.keys(ents_tests).forEach(ent_name => {
   const actions = ents_tests[ent_name]
@@ -84,18 +85,17 @@ describe('eventbrite-provider', () => {
         const load_test_data = test_data.load
         let res_data = await seneca.entity("provider/eventbrite/" + ent_name).load$(load_test_data.args)
   
-        expect(res_data.entity$).toBe("provider/eventbrite/" + ent_name)
+        assert.equal(res_data.entity$, "provider/eventbrite/" + ent_name)
 
         const expectations = load_test_data.expectations
   
         if(expectations) {
-          assert(expectations, res_data)
+          check_expectations(expectations, res_data)
         } else {
-          expect(res_data.id).toBeDefined()
+          assert.notEqual(res_data.id, undefined)
         }
 
-        expect(mockApi.calls.map((c) => c.method))
-          .toEqual(['GET'])
+        assert.deepEqual(mockApi.calls.map((c) => c.method), ['GET'])
 
         await seneca.close()
       })
@@ -114,7 +114,7 @@ describe('eventbrite-provider', () => {
   
         let entity = await seneca.entity("provider/eventbrite/" + ent_name).load$(load_test_data.args)
   
-        expect(entity.entity$).toBe("provider/eventbrite/" + ent_name)
+        assert.equal(entity.entity$, "provider/eventbrite/" + ent_name)
   
         // Apply changes and save
         const changes = save_test_data.changes
@@ -129,13 +129,12 @@ describe('eventbrite-provider', () => {
         // Assertions
         const expectations = save_test_data.expectations
         expectations
-          ? assert(expectations, entity)
-          : expect(entity.id).toBeDefined() // check for a ID when no expectations were set
+          ? check_expectations(expectations, entity)
+          : assert.notEqual(entity.id, undefined) // check for a ID when no expectations were set
 
         // The save reached the mock as a POST with a JSON body.
-        expect(mockApi.calls.map((c) => c.method))
-          .toEqual(['GET', 'POST'])
-        expect(mockApi.calls[1].body).toBeDefined()
+        assert.deepEqual(mockApi.calls.map((c) => c.method), ['GET', 'POST'])
+        assert.notEqual(mockApi.calls[1].body, undefined)
 
         await seneca.close()
       })
@@ -152,9 +151,9 @@ describe('eventbrite-provider', () => {
       const saved: any = await new Promise((resolve, reject) =>
         entity.save$((err: any, out: any) => err ? reject(err) : resolve(out)))
 
-      expect(saved.entity$).toBe('provider/eventbrite/venue')
-      expect(saved.id).toBeDefined()
-      expect(mockApi.calls.map((c) => c.method)).toEqual(['GET', 'POST'])
+      assert.equal(saved.entity$, 'provider/eventbrite/venue')
+      assert.notEqual(saved.id, undefined)
+      assert.deepEqual(mockApi.calls.map((c) => c.method), ['GET', 'POST'])
 
       await seneca.close()
     })
@@ -169,14 +168,14 @@ describe('eventbrite-provider', () => {
       entity.event_id = 'no/such-event'
 
       // The plugin logs the API error; keep the test output clean.
-      const log = jest.spyOn(console, 'log').mockImplementation(() => {})
+      const log = mock.method(console, 'log', () => {})
       try {
-        await expect(entity.save$()).rejects.toThrow('NOT_FOUND')
+        await assert.rejects(entity.save$(), { message: /NOT_FOUND/ })
       } finally {
-        log.mockRestore()
+        log.mock.restore()
       }
 
-      expect(mockApi.calls.map((c) => c.method)).toEqual(['GET', 'POST'])
+      assert.deepEqual(mockApi.calls.map((c) => c.method), ['GET', 'POST'])
 
       await seneca.close()
     })
@@ -213,13 +212,13 @@ describe('eventbrite-provider', () => {
 
       perform_tasks(tasks, context)
 
-      expect(context.outent.name).toBeUndefined()
-      expect(context.req.attr_number).toBeUndefined()
-      expect(context.query.name).toBeUndefined()
-      expect(context.inent.attr).toBeUndefined()
-      expect(context.res.bar).toBeUndefined()
+      assert.equal(context.outent.name, undefined)
+      assert.equal(context.req.attr_number, undefined)
+      assert.equal(context.query.name, undefined)
+      assert.equal(context.inent.attr, undefined)
+      assert.equal(context.res.bar, undefined)
 
-      expect(context.query.bar).toBeDefined()
+      assert.notEqual(context.query.bar, undefined)
 
     })
   })
@@ -251,14 +250,14 @@ describe('eventbrite-provider', () => {
   
       perform_tasks(tasks, context)
   
-      expect(context.outent).toHaveProperty('full_name')
-      expect(context.outent.full_name).toBe(context.query.name)
+      assert.ok('full_name' in context.outent)
+      assert.equal(context.outent.full_name, context.query.name)
   
-      expect(context.req).toHaveProperty('number')
-      expect(context.req.number).toBe(context.inent.attr_number)
+      assert.ok('number' in context.req)
+      assert.equal(context.req.number, context.inent.attr_number)
       
-      expect(context.query).toHaveProperty('foo')
-      expect(context.query.foo).toBe(context.res.bar)
+      assert.ok('foo' in context.query)
+      assert.equal(context.query.foo, context.res.bar)
     })
   
     test('throws-error-for-invalid-task', () => {
@@ -275,8 +274,8 @@ describe('eventbrite-provider', () => {
   
       try {
         perform_tasks(tasks as Task[], context);
-      } catch (e) {
-        expect(e.message).toBe("unable to find task of type foo");
+      } catch (e: any) {
+        assert.equal(e.message, "unable to find task of type foo");
       }    
     })
   
@@ -294,8 +293,8 @@ describe('eventbrite-provider', () => {
   
       try {
         perform_tasks(tasks as Task[], context);
-      } catch (e) {
-        expect(e.message).toBe("A source object is required when setting a target");
+      } catch (e: any) {
+        assert.equal(e.message, "A source object is required when setting a target");
       }    
     })
   })
@@ -320,19 +319,38 @@ describe('eventbrite-provider', () => {
     return seneca
   }
 
-  function assert(expectations: any, against: any) {
+  function check_expectations(expectations: any, against: any) {
     for(const [field, field_assertions] of Object.entries(expectations)) {
-      for( const [assertion, data] of Object.entries(field_assertions)) {
+      for( const [assertion, data] of Object.entries(field_assertions as any)) {
         switch (assertion) {
           case 'sameAs':
-            expect(against[field]).toBe(data)
+            assert.equal(against[field], data)
             break
           case 'toMatchObject':
-            expect(against[field]).toMatchObject(data)
+            match_object(against[field], data)
             break
         }
       }
     }
+  }
+
+  // As toMatchObject of jest: actual has each property of expected, with an
+  // equal value, recursively. Other properties of actual are ignored.
+  function match_object(actual: any, expected: any) {
+    assert.deepEqual(pick(actual, expected), expected)
+  }
+
+  function pick(actual: any, expected: any): any {
+    if (null == actual || 'object' !== typeof actual ||
+        null == expected || 'object' !== typeof expected ||
+        Array.isArray(expected)) {
+      return actual
+    }
+    const out: any = {}
+    for (const key of Object.keys(expected)) {
+      out[key] = pick(actual[key], expected[key])
+    }
+    return out
   }
 
 })
