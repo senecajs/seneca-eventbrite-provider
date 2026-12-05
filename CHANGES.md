@@ -46,3 +46,5 @@ history.
 * `repository.url` uses `git+https`, `publishConfig` sets public access, and
   the package includes `CHANGES.md`.
 * The repository has an `.nvmrc` that selects Node.js 24.
+* The two tests of `perform_tasks` errors use `assert.throws`, so they
+  fail if no error is thrown. Their checks sat in a `catch` before.
