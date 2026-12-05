@@ -272,11 +272,9 @@ describe('eventbrite-provider', () => {
         outent: {},
       }
   
-      try {
-        perform_tasks(tasks as Task[], context);
-      } catch (e: any) {
-        assert.equal(e.message, "unable to find task of type foo");
-      }    
+      assert.throws(() => perform_tasks(tasks as Task[], context), {
+        message: "unable to find task of type foo",
+      })
     })
   
     test('throws-error-for-a-missing-source-obj', () => {
@@ -291,11 +289,9 @@ describe('eventbrite-provider', () => {
         outent: {},
       }
   
-      try {
-        perform_tasks(tasks as Task[], context);
-      } catch (e: any) {
-        assert.equal(e.message, "A source object is required when setting a target");
-      }    
+      assert.throws(() => perform_tasks(tasks as Task[], context), {
+        message: "A source object is required when setting a target",
+      })
     })
   })
 
