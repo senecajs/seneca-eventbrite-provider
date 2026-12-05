@@ -449,8 +449,9 @@ The [Senecajs org](https://github.com/senecajs/) encourages open participation. 
 npm run test
 ```
 
-The tests run on `node:test`. `npm test` first compiles them, with `src`,
-into `dist-test/` with `tsc`.
+The tests run on the Node.js test runner (`node:test`) with
+`node:assert/strict`, on Node.js 24 or later (`.nvmrc` selects 24).
+`npm test` first compiles them, with `src`, into `dist-test/` with `tsc`.
 
 ## Background
 
